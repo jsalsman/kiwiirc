@@ -94,7 +94,8 @@ export async function fetchDirect(pageUrl, signal) {
         // Browsers refuse http requests from https pages. Most sites support both
         url.protocol = 'https:';
     }
-    const response = await fetch(url.href, options);
+    // A redirect could lead to the reader's own network, and can't be checked before it is followed
+    const response = await fetch(url.href, { ...options, redirect: 'error' });
     const type = response.headers.get('Content-Type') || '';
     if (!response.ok || !/^(text\/html|application\/xhtml\+xml)\b/i.test(type)) {
         response.body && response.body.cancel();

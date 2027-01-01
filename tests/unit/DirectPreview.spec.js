@@ -41,7 +41,7 @@ describe('DirectPreview.js', () => {
         delete global.fetch;
     });
 
-    it('should read pages without sending credentials, a referrer or the fragment', async() => {
+    it('should read pages without sending credentials, a referrer or the fragment, or following redirects', async() => {
         const card = await cardFor(`${pageUrl}#secret`, pageResponse([
             '<head><title>A &amp; B</title><meta property="og:image" content="/a.p',
             'ng"><meta name="description" content="About"></head>',
@@ -58,6 +58,7 @@ describe('DirectPreview.js', () => {
             signal,
             credentials: 'omit',
             referrerPolicy: 'no-referrer',
+            redirect: 'error',
         });
         expect(cancelled).toEqual(1);
     });
