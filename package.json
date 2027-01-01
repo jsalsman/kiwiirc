@@ -1,0 +1,24 @@
+{
+  "name": "kiwi-link-preview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "entities": "^9.0.0"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "mock": "node mock/server.js"
+  },
+  "description": "Link preview endpoint for Kiwi IRC",
+  "engines": {
+    "node": ">=22"
+  }
+}

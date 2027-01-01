@@ -1,0 +1,26 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "kiwi-link-preview",
+    "main": "src/index.js",
+    "compatibility_date": "2026-12-22",
+    // Requests to your own zone go through its normal security settings, like any other site
+    "compatibility_flags": ["global_fetch_strictly_public"],
+    // Cloudflare caches responses in front of the Worker, following their Cache-Control header
+    "cache": { "enabled": true },
+    // Off so that previewed URLs, which may come from private messages, are not recorded
+    "observability": { "enabled": false },
+    "preview_urls": false,
+    "vars": {
+        // Origins that may use this endpoint, separated by spaces. Any origin may if empty
+        "ALLOWED_ORIGINS": ""
+    },
+    "ratelimits": [
+        {
+            "name": "RATE_LIMITER",
+            // Must not be used by another Worker in your account, or they will share limits
+            "namespace_id": "7301",
+            // Uncached previews per client, per Cloudflare location. Period must be 10 or 60
+            "simple": { "limit": 60, "period": 60 }
+        }
+    ]
+}

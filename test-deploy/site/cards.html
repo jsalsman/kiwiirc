@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Link preview cards in Kiwi IRC</title>
+    <style>
+        body { margin: 0; font: 15px/1.5 sans-serif; background: #eee; color: #222; }
+        main { padding: 16px; }
+        p { max-width: 70ch; }
+        .frames { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); }
+        h2 { margin: 0 0 4px; font-size: 1em; }
+        iframe { width: 100%; height: 850px; border: 1px solid #999; background: #fff; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Link preview cards</h1>
+    <p>
+        Each frame is the built Kiwi client with sample messages and no IRC connection. #mock uses
+        canned responses; #live fetches real pages through this Worker.
+        Theme:
+        <select id="theme">
+            <option>Default</option><option>Dark</option><option>Coffee</option>
+            <option>GrayFox</option><option>Nightswatch</option><option>Osprey</option>
+            <option>Radioactive</option><option>Sky</option><option>Elite</option>
+        </select>
+    </p>
+    <div class="frames">
+        <section><h2>Modern</h2><iframe title="Modern layout" data-layout="modern"></iframe></section>
+        <section><h2>Compact</h2><iframe title="Compact layout" data-layout="compact"></iframe></section>
+        <section><h2>Inline</h2><iframe title="Inline layout" data-layout="inline"></iframe></section>
+        <section><h2>Main viewer (inline previews off; click the icon after a link)</h2><iframe title="Main viewer" data-layout="viewer"></iframe></section>
+    </div>
+</main>
+<script>
+    const select = document.getElementById('theme');
+    const load = () => document.querySelectorAll('iframe').forEach((frame) => {
+        frame.src = `./?config=cards-${frame.dataset.layout}-${select.value.toLowerCase()}`;
+    });
+    select.addEventListener('change', load);
+    load();
+</script>
+</body>
+</html>
