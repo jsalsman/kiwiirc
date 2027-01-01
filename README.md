@@ -143,12 +143,15 @@ different: readers' browsers load those directly, which shows their IP address t
 with a page showing the cards in each layout without an IRC connection.
 
 ```bash
-node test-deploy/build.js /path/to/kiwiirc/dist
+node test-deploy/build.js /path/to/kiwiirc/dist test-deploy/public
 ```
 
 ```bash
 npx wrangler deploy -c test-deploy/wrangler.jsonc
 ```
+
+The output folder must not exist yet. Add `--direct` to the first command to try Kiwi's
+`linkPreview.direct` setting, which reads pages from the browser and doesn't use the endpoint.
 
 Open `/cards` for the sample page, or `/` for the normal client, which connects to the public test
 network at testnet.ergo.chat. To remove it:

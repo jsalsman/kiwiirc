@@ -1,16 +1,18 @@
-// Assembles the test site from a built Kiwi client: node test-deploy/build.js <path to dist>
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+// Assembles the test site from a built Kiwi client, in a new folder:
+// node test-deploy/build.js <path to dist> <new folder> [--direct]
+//
+// With --direct, links are previewed by the browser alone, without using the endpoint
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const dist = process.argv[2];
-if (!dist) {
-    console.error('Usage: node test-deploy/build.js <path to Kiwi dist>');
+const [dist, out, mode] = process.argv.slice(2);
+const isDirect = mode === '--direct';
+if (!dist || !out || existsSync(out)) {
+    console.error('Usage: node test-deploy/build.js <path to Kiwi dist> <new folder> [--direct]');
     process.exit(1);
 }
 
 const here = import.meta.dirname;
-const out = join(here, 'public');
-rmSync(out, { recursive: true, force: true });
 cpSync(dist, out, { recursive: true, filter: (src) => !src.endsWith('.map') });
 cpSync(join(here, 'site'), out, { recursive: true });
 mkdirSync(join(out, 'mock'));
@@ -34,7 +36,7 @@ write(configPath, {
         channel: '#kiwi-preview-test',
         nick: 'kiwi-n?',
     },
-    linkPreview: { endpoint: '/preview' },
+    linkPreview: isDirect ? { direct: true } : { endpoint: '/preview' },
 });
 
 // The sample pages. Both endpoints go through /cards-preview, which uses the mock for example.com
@@ -56,6 +58,16 @@ const live = [
     'https://www.bbc.com/news',
     'https://kiwiirc.com/',
 ];
+const direct = [
+    'https://www.youtube.com/watch?v=jNQXAC9IVRw',
+    'https://en.wikipedia.org/wiki/Internet_Relay_Chat',
+    'https://github.com/kiwiirc/kiwiirc',
+    'https://github.com/kiwiirc/kiwiirc/pull/1960',
+    'https://vimeo.com/76979871',
+    'https://mastodon.social/@Mastodon',
+    'https://pages.github.com/',
+    'no card, as the site does not allow it: https://www.bbc.com/news',
+];
 for (const layout of ['modern', 'compact', 'inline', 'viewer']) {
     for (const { name } of config.themes) {
         write(join(out, `static/config_cards-${layout}-${name.toLowerCase()}.json`), {
@@ -63,7 +75,7 @@ for (const layout of ['modern', 'compact', 'inline', 'viewer']) {
             theme: name,
             startupScreen: 'cards',
             startupOptions: { state_key: false },
-            linkPreview: { endpoint: '/cards-preview' },
+            linkPreview: isDirect ? { direct: true } : { endpoint: '/cards-preview' },
             buffers: {
                 messageLayout: layout === 'viewer' ? 'modern' : layout,
                 inline_link_auto_previews: layout !== 'viewer',
@@ -72,12 +84,19 @@ for (const layout of ['modern', 'compact', 'inline', 'viewer']) {
             plugins: [{ name: 'cards', url: 'cards-plugin.js' }],
             cards: {
                 layout,
-                groups: [
+                groups: isDirect ? [{ buffer: '#direct', messages: direct.map(say) }] : [
                     { buffer: '#mock', messages: mock.map(say) },
                     { buffer: '#live', messages: live.map(say) },
                 ],
             },
         });
     }
+}
+if (isDirect) {
+    const page = join(out, 'cards.html');
+    writeFileSync(page, readFileSync(page, 'utf8').replace(
+        /#mock uses[^.]*\./,
+        'Previews are made by your browser alone, with no endpoint.',
+    ));
 }
 console.log(`Built ${out}`);
