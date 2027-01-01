@@ -69,8 +69,8 @@ const sites = [
 ];
 
 /**
- * Gets a page's metadata without a server, in the same form as a preview endpoint. Most sites do
- * not let other sites' scripts read their pages, in which case this rejects
+ * Gets a page's metadata, for use with resolveCard(). Many sites do not let other sites' scripts
+ * read their pages, in which case this rejects
  * @param {string} pageUrl The page to be previewed
  * @param {AbortSignal} signal Cancels the requests
  * @returns {Promise<Object|null>} { url, title, meta }, null if the page can't be previewed

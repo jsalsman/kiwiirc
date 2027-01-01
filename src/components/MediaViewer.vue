@@ -39,6 +39,7 @@
                 :show-pin="showPin"
                 :iframe-sandbox-options="iframeSandboxOptions"
                 @close="$emit('close')"
+                @noCard="onNoCard"
                 @setHeight="setHeight"
                 @setMaxHeight="setMaxHeight"
             />
@@ -62,6 +63,7 @@ export default {
     data() {
         return {
             debouncedUpdateEmbed: null,
+            urlWithoutCard: '',
         };
     },
     computed: {
@@ -85,8 +87,7 @@ export default {
             return options.join(' ');
         },
         useLinkPreview() {
-            return this.$state.setting('linkPreview.endpoint') ||
-                this.$state.setting('linkPreview.direct');
+            return this.$state.setting('linkPreview.direct') && this.urlWithoutCard !== this.url;
         },
     },
     watch: {
@@ -120,6 +121,15 @@ export default {
 
             if (shouldEmit) {
                 this.emitEvent('updated');
+            }
+        },
+        onNoCard(url) {
+            if (this.$state.setting('linkPreview.embedlyFallback')) {
+                // Replaces the link preview with Embedly
+                this.urlWithoutCard = url;
+            } else if (this.showPin) {
+                // showPin is true when its an inline embed
+                this.$emit('close');
             }
         },
         emitEvent(type) {

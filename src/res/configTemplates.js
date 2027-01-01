@@ -162,12 +162,11 @@ export const configTemplates = {
             Key: '',
         },
         linkPreview: {
-            // Embedly is used unless one of these is set
-            // URL of a service returning page metadata as JSON
-            endpoint: '',
-            // Read pages from the browser when there is no endpoint. Only some sites allow this,
-            // and it shows readers' IP addresses to every linked site
-            direct: false,
+            // Read linked pages from the browser. Only some sites allow this, and it shows readers'
+            // IP addresses to every linked site. Embedly is used for all links when false
+            direct: true,
+            // Use Embedly for links which can't be previewed directly
+            embedlyFallback: true,
         },
         /* eslint-disable quote-props */
         emojis: {

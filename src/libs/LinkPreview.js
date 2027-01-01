@@ -22,27 +22,10 @@ export function parseHttpUrl(str, base) {
 }
 
 /**
- * Builds the metadata request URL for a page
- * @param {string} endpoint The configured endpoint. May be relative or already contain a query
- * @param {string} pageUrl The page to be previewed
- * @returns {string|null} null if the page cannot be previewed
- */
-export function buildRequestUrl(endpoint, pageUrl) {
-    const url = parseHttpUrl(pageUrl);
-    if (!url) {
-        return null;
-    }
-
-    // Fragments are never sent to web servers and may be private, so keep them in the client
-    url.hash = '';
-    return endpoint + (endpoint.includes('?') ? '&' : '?') + 'url=' + encodeURIComponent(url.href);
-}
-
-/**
  * Picks what to show on a preview card. Open Graph tags are preferred, then Twitter Card tags,
  * then the plain page title and description. All input is untrusted; returned strings are plain
  * text and must not be rendered as HTML
- * @param {Object} response Endpoint response, { url, title, meta: { 'og:title': '', ... } }
+ * @param {Object} response Page metadata, { url, title, meta: { 'og:title': '', ... } }
  * @returns {Object|null} { title, description, siteName, host, image }, null if there is no title
  */
 export function resolveCard(response) {
