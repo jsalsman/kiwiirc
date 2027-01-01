@@ -32,7 +32,8 @@
                 @setHeight="setHeight"
                 @setMaxHeight="setMaxHeight"
             />
-            <url-embed
+            <component
+                :is="linkPreviewEndpoint ? 'link-preview' : 'url-embed'"
                 v-else
                 :url="url"
                 :show-pin="showPin"
@@ -49,10 +50,12 @@
 'kiwi public';
 
 import _ from 'lodash';
+import LinkPreview from './LinkPreview.vue';
 import UrlEmbed from './UrlEmbed.vue';
 
 export default {
     components: {
+        LinkPreview,
         UrlEmbed,
     },
     props: ['url', 'component', 'componentProps', 'isIframe', 'showPin'],
@@ -80,6 +83,9 @@ export default {
             ];
 
             return options.join(' ');
+        },
+        linkPreviewEndpoint() {
+            return this.$state.setting('linkPreview.endpoint');
         },
     },
     watch: {

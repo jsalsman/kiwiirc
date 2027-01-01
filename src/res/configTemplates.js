@@ -161,6 +161,10 @@ export const configTemplates = {
         embedly: {
             Key: '',
         },
+        linkPreview: {
+            // URL of a service returning page metadata as JSON. Embedly is used when empty
+            endpoint: '',
+        },
         /* eslint-disable quote-props */
         emojis: {
             '-___-': '1f611.png',
