@@ -55,7 +55,7 @@
 import { fetchDirect } from '@/libs/DirectPreview';
 import { parseHttpUrl, resolveCard } from '@/libs/LinkPreview';
 
-const REQUEST_TIMEOUT = 10000;
+const REQUEST_TIMEOUT = 5000;
 
 export default {
     props: ['url', 'showPin', 'iframeSandboxOptions'],
@@ -110,9 +110,11 @@ export default {
             this.card = card;
             this.isLoading = false;
 
-            if (!card && this.showPin) {
-                this.$emit('close');
-                return;
+            if (!card) {
+                this.$emit('noCard', this.url);
+                if (this.showPin) {
+                    return;
+                }
             }
 
             this.resizeViewer();

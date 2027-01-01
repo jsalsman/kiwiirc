@@ -157,7 +157,7 @@ describe('LinkPreview.vue', () => {
     const mount = (props) => {
         emitted = [];
         const on = {};
-        ['close', 'setHeight', 'setMaxHeight'].forEach((name) => {
+        ['noCard', 'setHeight', 'setMaxHeight'].forEach((name) => {
             on[name] = (val) => emitted.push([name, val]);
         });
         vm = new Vue({
@@ -207,11 +207,11 @@ describe('LinkPreview.vue', () => {
         expect(vm.$el.querySelector('.kiwi-linkpreview-card')).not.toBeNull();
     });
 
-    it('should close inline embeds when there is nothing to show', async() => {
+    it('should report when there is nothing to show', async() => {
         mount({ url: 'https://example.com/', showPin: true });
         requests[0].resolve(respond(''));
         await flush();
-        expect(emitted).toEqual([['close', undefined]]);
+        expect(emitted).toEqual([['noCard', 'https://example.com/']]);
     });
 
     it('should show a plain link in the main viewer on errors', async() => {
@@ -220,7 +220,7 @@ describe('LinkPreview.vue', () => {
         await flush();
         expect(vm.$el.querySelector('a').href).toEqual('https://example.com/foo');
         expect(vm.$el.textContent.trim()).toEqual('https://example.com/foo');
-        expect(emitted.map(([name]) => name)).not.toContain('close');
+        expect(emitted).toContainEqual(['noCard', 'https://example.com/foo']);
         expect(emitted).toContainEqual(['setHeight', 'auto']);
         expect(emitted).toContainEqual(['setMaxHeight', '54%']);
     });
@@ -238,10 +238,10 @@ describe('LinkPreview.vue', () => {
         mount({ url: 'https://example.com/', showPin: true });
         await flush();
         expect(emitted).toEqual([]);
-        jest.advanceTimersByTime(10000);
+        jest.advanceTimersByTime(5000);
         await flush();
         expect(requests[0].signal.aborted).toEqual(true);
-        expect(emitted).toEqual([['close', undefined]]);
+        expect(emitted).toEqual([['noCard', 'https://example.com/']]);
     });
 
     it('should ignore stale responses after a url change', async() => {
