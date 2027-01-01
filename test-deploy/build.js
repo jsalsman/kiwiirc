@@ -21,8 +21,21 @@ const config = JSON.parse(readFileSync(configPath));
 config.plugins = [];
 const write = (path, data) => writeFileSync(path, JSON.stringify(data, null, 4));
 
-// The normal client, previewing through this Worker
-write(configPath, { ...config, linkPreview: { endpoint: '/preview' } });
+// The normal client, previewing through this Worker. It connects straight to a public test network,
+// as the gateway in Kiwi's sample config may not be available
+write(configPath, {
+    ...config,
+    startupOptions: {
+        server: 'testnet.ergo.chat',
+        port: 443,
+        tls: true,
+        direct: true,
+        direct_path: '/webirc',
+        channel: '#kiwi-preview-test',
+        nick: 'kiwi-n?',
+    },
+    linkPreview: { endpoint: '/preview' },
+});
 
 // The sample pages. Both endpoints go through /cards-preview, which uses the mock for example.com
 const say = (text, i) => ({ nick: ['alice', 'bob', 'carol'][i % 3], text });

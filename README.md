@@ -150,7 +150,8 @@ node test-deploy/build.js /path/to/kiwiirc/dist
 npx wrangler deploy -c test-deploy/wrangler.jsonc
 ```
 
-Open `/cards` for the sample page, or `/` for the normal client. To remove it:
+Open `/cards` for the sample page, or `/` for the normal client, which connects to the public test
+network at testnet.ergo.chat. To remove it:
 
 ```bash
 npx wrangler delete -c test-deploy/wrangler.jsonc
