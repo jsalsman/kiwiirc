@@ -69,6 +69,18 @@ describe('LinkPreview.js', () => {
             }].forEach((response) => expect(resolveCard(response)).toBeNull());
         });
 
+        it('should drop a site name that repeats the host', () => {
+            const siteName = (name, pageUrl) => resolveCard({
+                url: pageUrl,
+                title: 'foo',
+                meta: { 'og:site_name': name },
+            }).siteName;
+            expect(siteName('Example.com', 'https://www.example.com/')).toEqual('');
+            expect(siteName('www.example.com', 'https://example.com/')).toEqual('');
+            expect(siteName('Example', 'https://example.com/')).toEqual('Example');
+            expect(siteName('example.org', 'https://example.com/')).toEqual('example.org');
+        });
+
         const imageTests = [
             ['/img/a.png', 'https://example.com/img/a.png'],
             ['a.png', 'https://example.com/blog/a.png'],
@@ -181,6 +193,8 @@ describe('LinkPreview.vue', () => {
             .toEqual('<img src=x onerror=alert(1)>');
         expect(vm.$el.querySelectorAll('img').length).toEqual(1);
         expect(vm.$el.querySelector('img').src).toEqual('https://example.com/a.png');
+        expect([...vm.$el.querySelectorAll('a')].map((el) => el.href))
+            .toEqual(['https://example.com/a.png', 'https://example.com/']);
         expect(emitted).toEqual([['setHeight', 'auto']]);
     });
 

@@ -57,6 +57,11 @@ export function resolveCard(response) {
     }
 
     const pageUrl = parseHttpUrl(url);
+    // Pages choose their own site name, so the real host is always made available
+    const host = pageUrl ? pageUrl.host : '';
+    const siteName = firstOf(tags['og:site_name']);
+    const bareName = (name) => name.toLowerCase().replace(/^www\./, '');
+
     const image = [
         tags['og:image'],
         tags['og:image:url'],
@@ -72,9 +77,9 @@ export function resolveCard(response) {
             tags['twitter:description'],
             tags.description
         ),
-        siteName: firstOf(tags['og:site_name']),
-        // Pages choose their own site name, so the real host is always made available
-        host: pageUrl ? pageUrl.host : '',
+        // Some pages use their host as the site name, which would only repeat it
+        siteName: bareName(siteName) === bareName(host) ? '' : siteName,
+        host,
         image: image ? image.href : '',
     };
 }

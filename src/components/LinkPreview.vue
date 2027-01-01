@@ -1,21 +1,27 @@
 <template>
     <div class="kiwi-linkpreview" @click.stop>
-        <a
-            v-if="card"
-            :href="linkUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="kiwi-linkpreview-card"
-        >
-            <img
+        <div v-if="card" class="kiwi-linkpreview-card">
+            <a
                 v-if="card.image && !imageFailed"
-                :src="card.image"
-                alt=""
-                referrerpolicy="no-referrer"
+                :href="card.image"
+                :aria-label="$t('preview')"
+                target="_blank"
+                rel="noopener noreferrer"
                 class="kiwi-linkpreview-image"
-                @error="imageFailed = true"
             >
-            <span class="kiwi-linkpreview-body">
+                <img
+                    :src="card.image"
+                    alt=""
+                    referrerpolicy="no-referrer"
+                    @error="imageFailed = true"
+                >
+            </a>
+            <a
+                :href="linkUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="kiwi-linkpreview-body"
+            >
                 <span class="kiwi-linkpreview-title" dir="auto">{{ card.title }}</span>
                 <span
                     v-if="card.description"
@@ -29,8 +35,8 @@
                         class="kiwi-linkpreview-sitename"
                     >{{ card.siteName }}</bdi>
                 </span>
-            </span>
-        </a>
+            </a>
+        </div>
         <span v-else-if="isLoading">{{ $t('media_loading', { url }) }}</span>
         <a
             v-else-if="linkUrl"
@@ -165,22 +171,29 @@ export default {
     border-left: 3px solid var(--brand-primary);
     border-radius: 5px;
     background: var(--brand-default-bg);
-    color: var(--brand-default-fg);
     line-height: 1.4;
-    text-decoration: none;
 }
 
 .kiwi-linkpreview-image {
+    display: flex;
     flex: 0 0 auto;
-    width: 120px;
+    align-items: center;
+    max-width: 40%;
+}
+
+/* Shows the whole image, whatever its shape */
+.kiwi-linkpreview-image img {
+    max-width: 100%;
     height: 100px;
-    object-fit: cover;
+    object-fit: contain;
 }
 
 .kiwi-linkpreview-body {
     flex: 1 1 auto;
     min-width: 0;
     padding: 8px 10px;
+    color: var(--brand-default-fg);
+    text-decoration: none;
 }
 
 .kiwi-linkpreview-title,
@@ -200,7 +213,7 @@ export default {
     font-weight: bold;
 }
 
-.kiwi-linkpreview-card:hover .kiwi-linkpreview-title {
+.kiwi-linkpreview-body:hover .kiwi-linkpreview-title {
     text-decoration: underline;
 }
 
@@ -222,10 +235,6 @@ export default {
 }
 
 @media screen and (max-width: 769px) {
-    .kiwi-linkpreview-image {
-        width: 80px;
-    }
-
     /* The media viewer controls are always visible on small screens */
     .kiwi-linkpreview-title {
         margin-right: 75px;
