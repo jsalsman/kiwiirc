@@ -150,8 +150,17 @@ node test-deploy/build.js /path/to/kiwiirc/dist test-deploy/public
 npx wrangler deploy -c test-deploy/wrangler.jsonc
 ```
 
-The output folder must not exist yet. Add `--direct` to the first command to try Kiwi's
-`linkPreview.direct` setting, which reads pages from the browser and doesn't use the endpoint.
+The output folder must not exist yet. This needs a Kiwi build with the `linkPreview.endpoint` setting,
+which was in the fork's `master` up to commit `f37c7f3`. Later versions make previews in the browser
+instead. To test those, build with `--static` and deploy to Cloudflare Pages, with no Worker:
+
+```bash
+node test-deploy/build.js /path/to/kiwiirc/dist /path/to/site --static
+```
+
+```bash
+npx wrangler pages deploy /path/to/site --project-name kiwiirctest --branch main
+```
 
 Open `/cards` for the sample page, or `/` for the normal client, which connects to the public test
 network at testnet.ergo.chat. To remove it:

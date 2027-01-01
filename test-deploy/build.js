@@ -1,14 +1,15 @@
 // Assembles the test site from a built Kiwi client, in a new folder:
-// node test-deploy/build.js <path to dist> <new folder> [--direct]
+// node test-deploy/build.js <path to dist> <new folder> [--static]
 //
-// With --direct, links are previewed by the browser alone, without using the endpoint
+// With --static, the site needs no Worker and uses Kiwi's default link preview settings. Without it,
+// Kiwi must be a version with the linkPreview.endpoint setting
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [dist, out, mode] = process.argv.slice(2);
-const isDirect = mode === '--direct';
+const isStatic = mode === '--static';
 if (!dist || !out || existsSync(out)) {
-    console.error('Usage: node test-deploy/build.js <path to Kiwi dist> <new folder> [--direct]');
+    console.error('Usage: node test-deploy/build.js <path to Kiwi dist> <new folder> [--static]');
     process.exit(1);
 }
 
@@ -36,7 +37,7 @@ write(configPath, {
         channel: '#kiwi-preview-test',
         nick: 'kiwi-n?',
     },
-    linkPreview: isDirect ? { direct: true } : { endpoint: '/preview' },
+    ...(!isStatic && { linkPreview: { endpoint: '/preview' } }),
 });
 
 // The sample pages. Both endpoints go through /cards-preview, which uses the mock for example.com
@@ -58,7 +59,7 @@ const live = [
     'https://www.bbc.com/news',
     'https://kiwiirc.com/',
 ];
-const direct = [
+const links = [
     'https://www.youtube.com/watch?v=jNQXAC9IVRw',
     'https://en.wikipedia.org/wiki/Internet_Relay_Chat',
     'https://github.com/kiwiirc/kiwiirc',
@@ -66,7 +67,9 @@ const direct = [
     'https://vimeo.com/76979871',
     'https://mastodon.social/@Mastodon',
     'https://pages.github.com/',
-    'no card, as the site does not allow it: https://www.bbc.com/news',
+    'shown by Embedly, as browsers can not read it: https://www.bbc.com/news',
+    'shown by Embedly: https://arxiv.org/abs/1706.03762',
+    'nothing to show: https://www.nytimes.com/',
 ];
 for (const layout of ['modern', 'compact', 'inline', 'viewer']) {
     for (const { name } of config.themes) {
@@ -75,7 +78,7 @@ for (const layout of ['modern', 'compact', 'inline', 'viewer']) {
             theme: name,
             startupScreen: 'cards',
             startupOptions: { state_key: false },
-            linkPreview: isDirect ? { direct: true } : { endpoint: '/cards-preview' },
+            ...(!isStatic && { linkPreview: { endpoint: '/cards-preview' } }),
             buffers: {
                 messageLayout: layout === 'viewer' ? 'modern' : layout,
                 inline_link_auto_previews: layout !== 'viewer',
@@ -84,7 +87,7 @@ for (const layout of ['modern', 'compact', 'inline', 'viewer']) {
             plugins: [{ name: 'cards', url: 'cards-plugin.js' }],
             cards: {
                 layout,
-                groups: isDirect ? [{ buffer: '#direct', messages: direct.map(say) }] : [
+                groups: isStatic ? [{ buffer: '#links', messages: links.map(say) }] : [
                     { buffer: '#mock', messages: mock.map(say) },
                     { buffer: '#live', messages: live.map(say) },
                 ],
@@ -92,11 +95,11 @@ for (const layout of ['modern', 'compact', 'inline', 'viewer']) {
         });
     }
 }
-if (isDirect) {
+if (isStatic) {
     const page = join(out, 'cards.html');
     writeFileSync(page, readFileSync(page, 'utf8').replace(
         /#mock uses[^.]*\./,
-        'Previews are made by your browser alone, with no endpoint.',
+        'Your browser makes the previews where sites allow it, and Embedly makes the rest.',
     ));
 }
 console.log(`Built ${out}`);
