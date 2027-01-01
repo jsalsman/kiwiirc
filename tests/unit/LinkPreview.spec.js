@@ -1,6 +1,7 @@
+import { TextDecoder, TextEncoder } from 'util';
 import Vue from 'vue';
 import LinkPreview from '@/components/LinkPreview';
-import { buildRequestUrl, resolveCard } from '@/libs/LinkPreview';
+import { resolveCard } from '@/libs/LinkPreview';
 
 describe('LinkPreview.js', () => {
     const url = 'https://example.com/blog/post';
@@ -115,36 +116,33 @@ describe('LinkPreview.js', () => {
             expect(card.host).toEqual('');
         });
     });
-
-    describe('buildRequestUrl', () => {
-        it('should encode the url and drop its fragment', () => {
-            expect(buildRequestUrl('/preview', 'https://example.com/?a=1&b=2#secret'))
-                .toEqual('/preview?url=https%3A%2F%2Fexample.com%2F%3Fa%3D1%26b%3D2');
-        });
-
-        it('should append to an existing query', () => {
-            expect(buildRequestUrl('https://p.example.com/?k=1', 'http://example.com/'))
-                .toEqual('https://p.example.com/?k=1&url=http%3A%2F%2Fexample.com%2F');
-        });
-
-        it('should return null for other protocols', () => {
-            expect(buildRequestUrl('/preview', 'irc://example.com/foo')).toBeNull();
-            expect(buildRequestUrl('/preview', 'not a url')).toBeNull();
-        });
-    });
 });
 
 describe('LinkPreview.vue', () => {
     const flush = async() => {
-        for (let i = 0; i < 20; i++) {
+        for (let i = 0; i < 40; i++) {
             // eslint-disable-next-line no-await-in-loop
             await Promise.resolve();
         }
     };
-    const respond = (title, meta = {}) => ({
-        ok: true,
-        json: async() => ({ url: 'https://example.com/', title, meta }),
-    });
+    const respond = (title, image) => {
+        const doc = document.implementation.createHTMLDocument(title);
+        if (image) {
+            doc.head.innerHTML += `<meta property="og:image" content="${image}">`;
+        }
+        const chunks = [new TextEncoder().encode(doc.documentElement.outerHTML)];
+        return {
+            ok: true,
+            url: 'https://example.com/',
+            headers: { get: () => 'text/html' },
+            body: {
+                getReader: () => ({
+                    read: async() => ({ done: !chunks.length, value: chunks.shift() }),
+                    cancel: async() => {},
+                }),
+            },
+        };
+    };
 
     let requests;
     let vm;
@@ -154,7 +152,6 @@ describe('LinkPreview.vue', () => {
         extends: LinkPreview,
         computed: {
             $t: () => (key) => key,
-            $state: () => ({ setting: () => '/preview' }),
         },
     };
     const mount = (props) => {
@@ -172,6 +169,7 @@ describe('LinkPreview.vue', () => {
     };
 
     beforeEach(() => {
+        global.TextDecoder = TextDecoder;
         requests = [];
         global.fetch = jest.fn((url, { signal }) => new Promise((resolve, reject) => {
             signal.addEventListener('abort', () => reject(new Error('aborted')));
@@ -182,12 +180,13 @@ describe('LinkPreview.vue', () => {
     afterEach(() => {
         vm.$destroy();
         jest.useRealTimers();
+        delete global.TextDecoder;
         delete global.fetch;
     });
 
     it('should render metadata as text only', async() => {
         mount({ url: 'https://example.com/', showPin: true });
-        requests[0].resolve(respond('<img src=x onerror=alert(1)>', { 'og:image': '/a.png' }));
+        requests[0].resolve(respond('<img src=x onerror=alert(1)>', '/a.png'));
         await flush();
         expect(vm.$el.querySelector('.kiwi-linkpreview-title').textContent)
             .toEqual('<img src=x onerror=alert(1)>');
@@ -200,7 +199,7 @@ describe('LinkPreview.vue', () => {
 
     it('should hide images that fail to load', async() => {
         mount({ url: 'https://example.com/', showPin: true });
-        requests[0].resolve(respond('foo', { 'og:image': '/a.png' }));
+        requests[0].resolve(respond('foo', '/a.png'));
         await flush();
         vm.$el.querySelector('img').dispatchEvent(new Event('error'));
         await flush();
@@ -217,7 +216,7 @@ describe('LinkPreview.vue', () => {
 
     it('should show a plain link in the main viewer on errors', async() => {
         mount({ url: 'https://example.com/foo' });
-        requests[0].resolve({ ok: false });
+        requests[0].resolve({ ...respond('foo'), ok: false });
         await flush();
         expect(vm.$el.querySelector('a').href).toEqual('https://example.com/foo');
         expect(vm.$el.textContent.trim()).toEqual('https://example.com/foo');

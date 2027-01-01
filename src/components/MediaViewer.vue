@@ -85,8 +85,7 @@ export default {
             return options.join(' ');
         },
         useLinkPreview() {
-            return this.$state.setting('linkPreview.endpoint') ||
-                this.$state.setting('linkPreview.direct');
+            return this.$state.setting('linkPreview.direct');
         },
     },
     watch: {
