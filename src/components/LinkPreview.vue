@@ -52,6 +52,7 @@
 <script>
 'kiwi public';
 
+import { fetchDirect } from '@/libs/DirectPreview';
 import { buildRequestUrl, parseHttpUrl, resolveCard } from '@/libs/LinkPreview';
 
 const REQUEST_TIMEOUT = 10000;
@@ -117,21 +118,23 @@ export default {
             this.resizeViewer();
         },
         async fetchCard(signal) {
-            const requestUrl = buildRequestUrl(
-                this.$state.setting('linkPreview.endpoint'),
-                this.url
-            );
-            if (!requestUrl) {
-                return null;
-            }
-
             try {
-                const response = await fetch(requestUrl, { signal });
-                return response.ok ? resolveCard(await response.json()) : null;
+                const endpoint = this.$state.setting('linkPreview.endpoint');
+                return resolveCard(endpoint ?
+                    await this.fetchFromEndpoint(endpoint, signal) :
+                    await fetchDirect(this.url, signal));
             } catch (err) {
                 // Network error, timeout or an invalid response
                 return null;
             }
+        },
+        async fetchFromEndpoint(endpoint, signal) {
+            const requestUrl = buildRequestUrl(endpoint, this.url);
+            if (!requestUrl) {
+                return null;
+            }
+            const response = await fetch(requestUrl, { signal });
+            return response.ok ? response.json() : null;
         },
         cancelRequest() {
             clearTimeout(this.requestTimer);

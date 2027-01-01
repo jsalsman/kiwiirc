@@ -33,7 +33,7 @@
                 @setMaxHeight="setMaxHeight"
             />
             <component
-                :is="linkPreviewEndpoint ? 'link-preview' : 'url-embed'"
+                :is="useLinkPreview ? 'link-preview' : 'url-embed'"
                 v-else
                 :url="url"
                 :show-pin="showPin"
@@ -84,8 +84,9 @@ export default {
 
             return options.join(' ');
         },
-        linkPreviewEndpoint() {
-            return this.$state.setting('linkPreview.endpoint');
+        useLinkPreview() {
+            return this.$state.setting('linkPreview.endpoint') ||
+                this.$state.setting('linkPreview.direct');
         },
     },
     watch: {
