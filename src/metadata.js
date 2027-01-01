@@ -4,10 +4,11 @@ import { parseTarget } from './target.js';
 
 // Counted after decompression
 const MAX_PAGE_BYTES = 1024 * 1024;
+const READ_BYTES = 64 * 1024;
 const MAX_IMAGE_URL = 2048;
+const MAX_TITLE = 300;
 // Longest text returned for each tag. Tags which are not listed are ignored
 const TEXT_LIMITS = {
-    'title': 300,
     'description': 1000,
     'og:title': 300,
     'og:description': 1000,
@@ -30,6 +31,13 @@ export async function readMetadata(response, pageUrl, signal) {
     let rawTitle = null;
     let titleDone = false;
     let headDone = false;
+    let endHead;
+    const headEnd = new Promise((resolve) => {
+        endHead = () => {
+            headDone = true;
+            resolve({ done: true });
+        };
+    });
 
     const rewriter = new HTMLRewriter()
         .on('title', {
@@ -40,7 +48,7 @@ export async function readMetadata(response, pageUrl, signal) {
             },
             text({ text }) {
                 // Handlers see HTML source, so leave room for entities to shrink when decoded
-                if (!titleDone && rawTitle.length < TEXT_LIMITS.title * 10) {
+                if (!titleDone && rawTitle.length < MAX_TITLE * 10) {
                     rawTitle += text;
                 }
             },
@@ -66,28 +74,29 @@ export async function readMetadata(response, pageUrl, signal) {
         })
         .on('head', {
             element(el) {
-                el.onEndTag(() => {
-                    headDone = true;
-                });
+                el.onEndTag(endHead);
             },
         })
         .on('body', {
-            element() {
-                headDone = true;
-            },
+            element: endHead,
         });
 
     const aborted = new Promise((resolve, reject) => {
         signal.addEventListener('abort', () => reject(signal.reason), { once: true });
     });
     const source = await Promise.race([withCharset(response), aborted]);
-    const reader = rewriter.transform(source).body.getReader();
+    const reader = rewriter.transform(source).body?.getReader({ mode: 'byob' });
 
     // The rewriter's output is the unmodified page. It is only read to drive the parser and to
-    // count bytes, then thrown away
+    // count bytes, then thrown away. Reading large pieces at a time uses far less CPU, and waiting
+    // for headEnd too means that a slow page isn't held up until a piece is full
     try {
-        for (let bytes = 0; !headDone && bytes < MAX_PAGE_BYTES;) {
-            const { done, value } = await Promise.race([reader.read(), aborted]);
+        for (let bytes = 0; reader && !headDone && bytes < MAX_PAGE_BYTES;) {
+            const { done, value } = await Promise.race([
+                reader.readAtLeast(READ_BYTES, new Uint8Array(READ_BYTES)),
+                aborted,
+                headEnd,
+            ]);
             if (done) {
                 break;
             }
@@ -95,12 +104,12 @@ export async function readMetadata(response, pageUrl, signal) {
         }
     } finally {
         // Not awaited, as a stalled page could hold this up
-        reader.cancel().catch(() => {});
+        reader?.cancel().catch(() => {});
     }
 
     return {
         url: pageUrl.href,
-        title: cleanText(decodeHTML, rawTitle || '', TEXT_LIMITS.title),
+        title: cleanText(decodeHTML, rawTitle || '', MAX_TITLE),
         meta,
     };
 }

@@ -5,8 +5,11 @@
     "compatibility_date": "2026-12-22",
     // Requests to your own zone go through its normal security settings, like any other site
     "compatibility_flags": ["global_fetch_strictly_public"],
-    // Cloudflare caches responses in front of the Worker, following their Cache-Control header
-    "cache": { "enabled": true },
+    // Only Preview is cached. See src/index.js for why the cache must not be in front of default
+    "exports": {
+        "default": { "type": "worker", "cache": { "enabled": false } },
+        "Preview": { "type": "worker", "cache": { "enabled": true } }
+    },
     // Off so that previewed URLs, which may come from private messages, are not recorded
     "observability": { "enabled": false },
     "preview_urls": false,
@@ -19,8 +22,8 @@
             "name": "RATE_LIMITER",
             // Must not be used by another Worker in your account, or they will share limits
             "namespace_id": "7301",
-            // Uncached previews per client, per Cloudflare location. Period must be 10 or 60
-            "simple": { "limit": 60, "period": 60 }
+            // Requests per client, per Cloudflare location. The period must be 10 or 60 seconds
+            "simple": { "limit": 120, "period": 60 }
         }
     ]
 }

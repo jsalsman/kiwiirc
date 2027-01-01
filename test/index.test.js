@@ -1,6 +1,7 @@
-import { env } from 'cloudflare:workers';
+import { createExecutionContext } from 'cloudflare:test';
+import { env, exports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import worker from '../src/index.js';
+import worker, { Preview } from '../src/index.js';
 
 const PAGE = 'https://example.com/post';
 let limit;
@@ -33,6 +34,7 @@ async function preview(target = PAGE, { headers, vars, method, path = '/preview'
     const response = await worker.fetch(
         new Request(url, { method, headers: { 'CF-Connecting-IP': '192.0.2.1', ...headers } }),
         { ...env, ALLOWED_ORIGINS: '', RATE_LIMITER: { limit }, ...vars },
+        { exports: { Preview: new Preview(createExecutionContext(), env) } },
     );
     return { response, status: response.status, headers: response.headers, body: await response.json() };
 }
@@ -49,6 +51,7 @@ describe('metadata', () => {
                 <meta name="twitter:card" content="summary">
                 <meta property="og:image" content="/a.png?x=1&amp;y=2">
                 <meta name="csrf-token" content="secret">
+                <meta name="title" content="secret">
                 <meta name="constructor" content="secret">
                 </head><body>secret <meta name="twitter:title" content="late"></body></html>`),
         });
@@ -199,6 +202,20 @@ describe('fetching', () => {
         await vi.waitFor(() => expect(state.cancelled).toBe(true));
     });
 
+    it('does not wait for more once the head has ended', async () => {
+        mockPages({
+            [PAGE]: () => new Response(new ReadableStream({
+                start: (c) => c.enqueue(new TextEncoder().encode('<title>a</title><body>')),
+            }), { headers: { 'Content-Type': 'text/html; charset=utf-8' } }),
+        });
+        expect((await preview()).body.title).toBe('a');
+    }, 2000);
+
+    it('accepts a response with no body', async () => {
+        mockPages({ [PAGE]: html(null) });
+        expect((await preview()).body).toEqual({ url: PAGE, title: '', meta: {} });
+    });
+
     it('stops reading at the size limit', async () => {
         const state = { sent: 0 };
         mockPages({ [PAGE]: endless('<head><title>a</title>', filler, state) });
@@ -287,11 +304,18 @@ describe('access', () => {
     it('has a working limiter in the real configuration', async () => {
         mockPages({ [PAGE]: html('') });
         const statuses = [];
-        for (let i = 0; i < 62; i++) {
+        for (let i = 0; i < 122; i++) {
             statuses.push((await preview(PAGE, { vars: { RATE_LIMITER: env.RATE_LIMITER } })).status);
         }
         expect(statuses[0]).toBe(200);
         expect(statuses.at(-1)).toBe(429);
+    });
+
+    it('works through the real entrypoints', async () => {
+        mockPages({ [PAGE]: html('<title>a</title>') });
+        const response = await exports.default.fetch(`https://preview.example.net/preview?url=${PAGE}`);
+        expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+        expect(await response.json()).toEqual({ url: PAGE, title: 'a', meta: {} });
     });
 
     it('rejects other paths and methods', async () => {

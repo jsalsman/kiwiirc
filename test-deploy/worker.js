@@ -2,17 +2,19 @@
 import { mockPreview } from '../mock/cases.js';
 import worker from '../src/index.js';
 
+export { Preview } from '../src/index.js';
+
 export default {
-    async fetch(request, env) {
+    async fetch(request, env, ctx) {
         const url = new URL(request.url);
         if (url.pathname !== '/cards-preview') {
-            return worker.fetch(request, env);
+            return worker.fetch(request, env, ctx);
         }
 
         const target = url.searchParams.get('url') || '';
         if (!target.startsWith('https://example.com/')) {
             url.pathname = '/preview';
-            return worker.fetch(new Request(url, request), env);
+            return worker.fetch(new Request(url, request), env, ctx);
         }
 
         const { status, delay, body } = mockPreview(target, `${url.origin}/mock`);

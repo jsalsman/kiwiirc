@@ -120,13 +120,13 @@ A Worker can also serve Kiwi's files itself, as `test-deploy/` does.
 - Images at those hosts are left out, so readers' browsers are not sent to private addresses.
 - Cloudflare caches successes for a day and failures for 5 minutes, and sends one request to the
   Worker when many people ask for the same page at once.
-- 60 uncached previews a minute per client, counted separately in each Cloudflare location and
-  approximate. A client is an IPv4 address or an IPv6 /64, so people sharing an address share the
-  limit. Raise it in `wrangler.jsonc` if needed.
+- 120 requests a minute per client, counted separately in each Cloudflare location and approximate.
+  A client is an IPv4 address or an IPv6 /64, so people sharing an address share the limit. Raise it
+  in `wrangler.jsonc` if needed.
 - Cloudflare's free plan allows 100,000 requests a day for the whole account, and 10 ms of CPU time
   for each.
-- Some sites refuse requests from data centres or leave their tags out of the response. Kiwi shows
-  no card for those.
+- Some sites refuse requests from data centres, or send them a login or generic page. Reddit and, at
+  times, YouTube do this. Kiwi then shows no card or a generic one.
 
 ## Privacy
 
